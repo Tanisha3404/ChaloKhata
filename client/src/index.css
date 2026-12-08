@@ -783,3 +783,56 @@ html {
     transition: none;
   }
 }
+
+/* server connection */
+.status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--line);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.banner {
+  margin-top: 16px;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.settle-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.settle-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.settle-item:first-child {
+  margin-top: 8px;
+}
+.settle-amount {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}

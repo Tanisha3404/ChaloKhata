@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function ExpenseForm({ people, onAdd }) {
+export default function ExpenseForm({ people, busy, onAdd }) {
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
   const [paidBy, setPaidBy] = useState('')
@@ -8,7 +8,7 @@ export default function ExpenseForm({ people, onAdd }) {
   const [error, setError] = useState('')
 
   const locked = people.length < 2
-  //if the payer is not in the list of people, default to the first person (if any)
+  // If nobody is picked (or the picked person was removed), fall back to the first person
   const payer = people.some((p) => p.id === paidBy) ? paidBy : (people[0]?.id ?? '')
   const sharers = people.filter((p) => !excluded.includes(p.id))
 
@@ -19,7 +19,7 @@ export default function ExpenseForm({ people, onAdd }) {
     setError('')
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     const value = Number(amount)
 
@@ -29,13 +29,15 @@ export default function ExpenseForm({ people, onAdd }) {
     if (sharers.length === 0)
       return setError('Pick at least one person to split between.')
 
-    onAdd({
+    const failed = await onAdd({
       description: description.trim(),
       amount: Math.round(value * 100) / 100,
       paidBy: payer,
-      //if everyone shares, we can store null instead of a list of all IDs
+      // null means "everyone", so people added later are included automatically
       splitAmong: sharers.length === people.length ? null : sharers.map((p) => p.id),
     })
+
+    if (failed) return setError(failed)
 
     setDescription('')
     setAmount('')
@@ -123,7 +125,7 @@ export default function ExpenseForm({ people, onAdd }) {
           {error}
         </p>
 
-        <button className="btn btn-ink" type="submit">
+        <button className="btn btn-ink" type="submit" disabled={busy}>
           Add expense
         </button>
       </fieldset>

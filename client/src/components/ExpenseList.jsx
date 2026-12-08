@@ -1,25 +1,42 @@
-import { colorFor } from '../utils/colors'
-import { formatINR } from '../utils/helpers'
 import { useRef } from 'react'
 import { gsap } from 'gsap'
 import useEnter from '../animations/useEnter'
 import { prefersReducedMotion } from '../utils/motion'
+import { colorFor } from '../utils/colors'
+import { formatINR } from '../utils/helpers'
+
+const formatDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
 export default function ExpenseList({ expenses, people, onDelete }) {
-  const items = [...expenses].reverse() // newest first
+  const items = expenses // the server already sends them newest first
   const sectionRef = useRef(null)
   useEnter(sectionRef, '.expense', expenses.map((e) => e.id), { y: -16, opacity: 0, duration: 0.45, ease: 'power3.out' })
 
-function handleDelete(event, id) {
-  const row = event.currentTarget.closest('li')
-  if (prefersReducedMotion() || row.dataset.leaving) return onDelete(id)
-  row.dataset.leaving = '1'
-  gsap.to(row, {
-    x: 48, opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0,
-    overflow: 'hidden', duration: 0.35, ease: 'power2.in',
-    onComplete: () => onDelete(id),
-  })
-}
+  // Slide the row away and collapse it, then really delete it
+  async function handleDelete(event, id) {
+    const row = event.currentTarget.closest('li')
+    if (row.dataset.leaving) return
+    if (prefersReducedMotion()) return onDelete(id)
+    row.dataset.leaving = '1'
+    gsap.to(row, {
+      x: 48,
+      opacity: 0,
+      height: 0,
+      paddingTop: 0,
+      paddingBottom: 0,
+      overflow: 'hidden',
+      duration: 0.35,
+      ease: 'power2.in',
+      onComplete: async () => {
+        const deleted = await onDelete(id)
+        if (!deleted) {
+          // The server said no: bring the row back
+          gsap.set(row, { clearProps: 'transform,opacity,height,paddingTop,paddingBottom,overflow' })
+          delete row.dataset.leaving
+        }
+      },
+    })
+  }
 
   return (
     <section className="card" aria-labelledby="expenses-title" ref={sectionRef}>
@@ -53,7 +70,7 @@ function handleDelete(event, id) {
                 <div className="expense-main">
                   <div className="expense-title">{e.description}</div>
                   <div className="expense-meta">
-                    Paid by {payer?.name ?? 'someone who left'}
+                    Paid by {payer?.name ?? 'someone who left'} · {formatDate(e.date)}
                     {splitNames && ` · split between ${splitNames.join(', ')}`}
                   </div>
                 </div>

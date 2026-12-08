@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react' 
-import { colorFor } from '../utils/colors'          
+import { useRef, useState } from 'react'
 import useEnter from '../animations/useEnter'
+import { colorFor } from '../utils/colors'
 
 export default function GroupSetup({
   tripName,
   onRename,
   people,
   maxPeople,
+  busy,
   onAdd,
   onRemove,
   onSample,
@@ -17,15 +18,15 @@ export default function GroupSetup({
   const chipsRef = useRef(null)
   useEnter(chipsRef, '.chip', people.map((p) => p.id), { scale: 0.6, opacity: 0, duration: 0.4, ease: 'back.out(2)' })
 
-  function handleAdd(e) {
+  async function handleAdd(e) {
     e.preventDefault()
-    const error = onAdd(name) // returns an error message or null 
+    const error = await onAdd(name) // returns an error message, or null when it worked
     setMessage(error ?? '')
     if (!error) setName('')
   }
 
-  function handleRemove(id) {
-    setMessage(onRemove(id) ?? '')
+  async function handleRemove(id) {
+    setMessage((await onRemove(id)) ?? '')
   }
 
   return (
@@ -61,6 +62,7 @@ export default function GroupSetup({
               <button
                 type="button"
                 aria-label={`Remove ${person.name}`}
+                disabled={busy}
                 onClick={() => handleRemove(person.id)}
               >
                 ×
@@ -83,7 +85,7 @@ export default function GroupSetup({
           maxLength={20}
           onChange={(e) => setName(e.target.value)}
         />
-        <button className="btn btn-ink btn-small" type="submit">
+        <button className="btn btn-ink btn-small" type="submit" disabled={busy}>
           Add person
         </button>
       </form>
@@ -97,10 +99,10 @@ export default function GroupSetup({
       </p>
 
       <div className="trip-tools">
-        <button type="button" className="btn btn-ghost btn-small" onClick={onSample}>
+        <button type="button" className="btn btn-ghost btn-small" onClick={onSample} disabled={busy}>
           Try the sample trip
         </button>
-        <button type="button" className="btn btn-ghost btn-small" onClick={onReset}>
+        <button type="button" className="btn btn-ghost btn-small" onClick={onReset} disabled={busy}>
           Start over
         </button>
       </div>
